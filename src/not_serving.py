@@ -1,20 +1,25 @@
 import pandas as pd
 
+COLUMNS = ["brand", "campaign", "first_dark_day", "last_daily_spend"]
+
 
 def not_serving(df: pd.DataFrame, settled_dates: list) -> pd.DataFrame:
-    """Campaigns that served on settled days and now show a row with 0 impressions.
+    """Campaigns that served on a settled day and are dark in their latest row.
 
     df columns: date, brand, campaign, impressions, spend.
-    Returns campaign, first dark day, last daily spend.
+    A campaign that went dark and recovered is not reported. Missing rows mean
+    reporting lag, so only a real row with 0 impressions counts as dark.
+    Campaigns are matched by brand and name, because names repeat across brands.
     """
-    served = set(df[df["date"].isin(settled_dates) & (df["impressions"] > 0)]["campaign"])
     rows = []
-    for camp, g in df[df["campaign"].isin(served)].sort_values("date").groupby("campaign"):
-        dark = g[g["impressions"] == 0]
-        if dark.empty:
+    for (brand, campaign), g in df.sort_values("date").groupby(["brand", "campaign"]):
+        serving = g[g["impressions"] > 0]
+        if serving.empty or g["impressions"].iloc[-1] > 0:
             continue
-        first_dark = dark["date"].min()
-        before = g[(g["date"] < first_dark) & (g["spend"] > 0)]
-        rows.append({"campaign": camp, "brand": g["brand"].iloc[0], "first_dark_day": first_dark,
-                     "last_daily_spend": float(before["spend"].iloc[-1]) if not before.empty else 0.0})
-    return pd.DataFrame(rows)
+        last_served = serving["date"].iloc[-1]
+        if not serving["date"].isin(settled_dates).any():
+            continue
+        rows.append({"brand": brand, "campaign": campaign,
+                     "first_dark_day": g[g["date"] > last_served]["date"].iloc[0],
+                     "last_daily_spend": float(serving["spend"].iloc[-1])})
+    return pd.DataFrame(rows, columns=COLUMNS)

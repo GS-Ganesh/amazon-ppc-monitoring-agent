@@ -1,0 +1,5 @@
+brand,limit,source,approved
+Brand A,900,Budget sheet,yes
+Brand B,1600,Budget sheet,yes
+Brand B,1400,Team chat,no
+Brand C,1800,Team chat,no
