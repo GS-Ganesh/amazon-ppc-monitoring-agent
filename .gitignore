@@ -1,0 +1,7 @@
+.env
+*.csv
+!data/sample_*.csv
+__pycache__/
+.venv/
+.pytest_cache/
+.DS_Store
